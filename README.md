@@ -41,7 +41,8 @@ No runtime AI invents story outcomes. No backend is required to play.
 1. **[Open the game](https://olli0103.github.io/lantern-depths/).** Select an object in the painting or the **Nearby** list, then choose an action.
 2. **Explore.** Use the compass, or type commands such as `look`, `inventory` or `examine mailbox`.
 3. **Use what you carry.** Select a satchel item, choose a relationship such as **Put in…** or **Light with…**, then select a target. These are attempts, not guaranteed solutions.
-4. **Try things.** Undo restores the previous command, journal and discovered routes. **↑ / ↓** recalls command history while preserving an unfinished draft.
+4. **Step onto the stage.** On desktop, **Stage view** lets the painting fill the window and shows each reply inside the scene; the journal opens as a drawer.
+5. **Try things.** Undo restores the previous command, journal and discovered routes. **↑ / ↓** recalls command history while preserving an unfinished draft.
 
 **Saving:** Quick save/load stays close at hand. **Menu → Saved adventures** manages named slots and portable save files. Storage belongs to this browser and device; export a save before switching devices or clearing browser data.
 

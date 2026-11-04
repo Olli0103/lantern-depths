@@ -102,3 +102,53 @@ main{max-width:calc(var(--scene-max-height)*1.5 + 24px + var(--rail) + 2*var(--g
  #transcript{height:var(--journal-height,160px)}
  body>footer{padding-block:8px}
 }
+
+/* ── Living stage (Goal 2, milestone 4). Presentation only. ─────────────── */
+
+/* Arrival: a room fades in from darkness once its painting has decoded.
+   Only opacity animates; geometry never moves. Alternating names restart the
+   animation when two rooms share a painting. Reduced motion removes it. */
+#arrival-curtain{position:absolute;inset:0;z-index:4;pointer-events:none;background:#030805;opacity:0}
+#scene[data-painting='ready'][data-arrival='even'] #arrival-curtain{animation:arrival-even .8s ease-out both}
+#scene[data-painting='ready'][data-arrival='odd'] #arrival-curtain{animation:arrival-odd .8s ease-out both}
+#scene[data-dark='true'] #arrival-curtain{display:none}
+@keyframes arrival-even{from{opacity:1}to{opacity:0}}
+@keyframes arrival-odd{from{opacity:1}to{opacity:0}}
+
+/* Lantern light: in rooms lit only by a light the player brings, a warm pool
+   shades the edges of the painting. Markers sit above it; darkness is separate. */
+@property --light-x{syntax:'<percentage>';inherits:true;initial-value:50%}
+@property --light-y{syntax:'<percentage>';inherits:true;initial-value:62%}
+#scene{transition:--light-x .35s ease-out,--light-y .35s ease-out}
+#lightwash{z-index:3;background:
+  radial-gradient(ellipse 34% 44% at var(--light-x) var(--light-y),#ffc46a2a,#ffb45a10 55%,transparent),
+  radial-gradient(ellipse 78% 96% at var(--light-x) var(--light-y),transparent 28%,#02050366 66%,#020503b8 100%)}
+
+/* Remembered ways: directions actually travelled from this room. */
+.compass button[data-travelled],#vertical button[data-travelled]{color:var(--gold-bright)}
+.compass button[data-travelled]::after,#vertical button[data-travelled]::after{content:'';display:block;width:4px;height:4px;margin:3px auto 0;border-radius:50%;background:var(--gold)}
+
+/* Stage view: an opt-in desktop view in which the painting fills the window.
+   The rail stays; the journal becomes a drawer and its newest response is shown
+   inside the scene. 3:2 is kept and nothing is cropped. */
+#stage-toggle[aria-pressed='true']{color:var(--gold)}
+@media(max-width:760px){#stage-toggle{display:none}}
+@media(min-width:761px) and (max-width:1100px){#stage-toggle span{display:none}}
+@media(min-width:761px){
+ body.stage{--stage-rail:clamp(250px,21vw,330px);--stage-h:max(320px,min(100dvh - 232px,(100vw - var(--stage-rail) - 24px - 2*var(--gutter))/1.5))}
+ body.stage main{max-width:calc(var(--stage-h)*1.5 + 24px + var(--stage-rail) + 2*var(--gutter))}
+ body.stage .layout{grid-template-columns:minmax(0,1fr) var(--stage-rail)}
+ body.stage .scene-card{position:relative;max-width:calc(var(--stage-h)*1.5)}
+ body.stage .sidebar{max-height:calc(var(--stage-h) + 44px);overflow-y:auto;scrollbar-width:thin}
+ body.stage .location{max-width:52%}
+ body.stage .journal-peek{display:block;position:absolute;top:clamp(16px,2vw,32px);right:clamp(16px,2vw,32px);z-index:7;width:auto;max-width:min(40%,460px);max-height:calc(var(--stage-h)*.55);overflow:hidden;margin:0;padding:14px 16px;text-align:left;border:1px solid #d7b36e2e;border-radius:10px;background:#08110ed6;backdrop-filter:blur(3px);box-shadow:0 8px 30px #0006;font:15px/1.55 Georgia;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+ body.stage .journal-peek:hover{background:#0c1a15ee;border-color:#d7b36e66}
+ body.stage .journal-peek:not([data-command=''])::before{content:'› ' attr(data-command);display:block;margin-bottom:6px;font:12px system-ui;color:var(--gold);white-space:normal}
+ body.stage .journal-peek::after{content:'Open the journal ›';display:block;margin-top:8px;font:11px system-ui;letter-spacing:.5px;color:var(--gold)}
+ body.stage .journal{position:fixed;top:66px;right:0;bottom:calc(var(--dock-height) + var(--keyboard-offset));z-index:35;display:flex;flex-direction:column;width:min(480px,42vw);padding:20px 22px 0;border:0;border-left:1px solid #d7b36e2b;background:var(--surface);box-shadow:-18px 0 40px #0008;animation:drawer-in .18s ease-out}
+ body.stage .section-head{flex:none;gap:12px}
+ body.stage .section-head>span{margin-left:auto}
+ body.stage #journal-close{display:block;flex:none;width:44px;padding:0;border:0;font:24px Georgia}
+ body.stage #transcript{flex:1;min-height:0;height:auto}
+}
+@keyframes drawer-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}

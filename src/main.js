@@ -14,6 +14,7 @@ import { actionsFor, relations, relationsFor, noun, visualState, changedSounds }
 import { spriteIndex, spriteStyle, renderLayers, hasItemArt, itemArt } from './layers.js';
 import { Soundscape } from './audio.js';
 import { sceneVariant } from './world-state.js';
+import { Arrival, LanternLight, latestResponse, rememberedWays, markRememberedWays, storedStageView, storeStageView } from './stage.js';
 
 const $ = id => document.getElementById(id);
 const key = QUICK_SAVE_KEY;
@@ -24,6 +25,9 @@ const checkpoint=()=>capture(engine,history,discovery,storyHash);
 let engine, story, selected = null, history = [], targeting = null, lastArrival = '';
 const sound = new Soundscape();
 let discovery=new Discovery();
+const arrival=new Arrival(),wayButtons={};
+const stageLayout=matchMedia('(min-width:761px)');
+const stageView=()=>document.body.classList.contains('stage')&&stageLayout.matches;
 
 const sceneMenu=new SceneMenu($('scene'),$('selection'),$('selection-home'),$('scene-actions'),$('command-form'));
 $('scene-actions-close').addEventListener('click',()=>sceneMenu.close(true));
@@ -62,12 +66,12 @@ function renderLog() {
 // Mobile keeps the journal folded behind the painting; surface the newest
 // response (original text, trimmed, never paraphrased) so a click has a visible
 // reply without leaving the scene. Desktop shows the journal itself.
+// Stage view shows the same newest response inside the painting.
 function renderPeek(){
-  const peek=$('journal-peek'),entry=history.at(-1);let text=entry?.text??'';
-  // The opening entry begins with the publisher banner; the location follows the first blank line.
-  if(entry&&!entry.command){const i=text.indexOf('\n\n');if(i>0)text=text.slice(i+2);}
-  const short=text.length>180?text.slice(0,180).replace(/\s+\S*$/,'')+'…':text;
-  peek.textContent=short;peek.hidden=!short||!$('journal-body').hidden||!mobileLayout.matches;
+  const peek=$('journal-peek'),stage=stageView();
+  const short=latestResponse(history,stage?280:180);
+  peek.textContent=short;peek.hidden=!short||!$('journal-body').hidden||!(mobileLayout.matches||stage);
+  peek.dataset.command=stage?(history.at(-1)?.command??''):'';
 }
 function select(id,anchor=null) {
   if(targeting) {
@@ -121,7 +125,8 @@ function render() {
   $('stats').textContent=`SCORE ${state.score} / 350 · MOVES ${state.turns}`;
   $('caption').textContent=lit?(scene?.caption??'Beyond the familiar.'):'It is pitch black. You are likely to be eaten by a grue.';
   const hasArt=lit&&hasPainting(scene?.art);
-  $('chapter-label').textContent=!lit?'LANTERN DEPTHS':undergroundRooms.has(state.room)?'BENEATH THE WHITE HOUSE':'LANTERN DEPTHS';
+  // Only a named region gets a label; the masthead already carries the title.
+  $('chapter-label').textContent=lit&&undergroundRooms.has(state.room)?'BENEATH THE WHITE HOUSE':'';
   if(lit&&expeditionChapter(state.room))$('chapter-label').textContent=expeditionChapter(state.room);
   if(lit&&damRooms.has(state.room))$('chapter-label').textContent='FLOOD CONTROL DAM #3';
   $('scene').dataset.underground=String(undergroundRooms.has(state.room));
@@ -140,7 +145,8 @@ function render() {
   $('unpainted').hidden=hasArt||!lit;
   $('hotspots').replaceChildren();
   // Markers introduce themselves once per newly lit room, never on every command.
-  const arrivalKey=lit?String(state.room):'';$('hotspots').dataset.arrived=String(!!arrivalKey&&arrivalKey!==lastArrival);lastArrival=arrivalKey;
+  const arrivalKey=lit?String(state.room):'',arrived=!!arrivalKey&&arrivalKey!==lastArrival;
+  $('hotspots').dataset.arrived=String(arrived);lastArrival=arrivalKey;arrival.mark($('scene'),arrived);
   const visible=scene?.ending?[]:sceneObjects(engine);
   for(const h of (hasArt?scene?.hotspots??[]:[])) {
     if(h.ids){
@@ -192,6 +198,7 @@ function render() {
   if(selected&&!visible.includes(selected)&&!(engine.carried(selected)&&engine.visible(selected))){selected=null;$('selection').hidden=true;}
   renderSelection();
   sceneMenu.sync();
+  markRememberedWays(wayButtons,lit?rememberedWays(discovery,state.room):new Map());
   document.querySelectorAll('.compass button, #vertical button, #command-form button').forEach(el=>{if(el.id!=='undo')el.disabled=!!engine.vm.quit;});
   $('undo').disabled=!undoHistory.length;
   renderLog();
@@ -231,10 +238,10 @@ async function start() {
 }
 const compass=document.querySelector('.compass');
 for(const [label,command] of [['NW','northwest'],['N','north'],['NE','northeast'],['W','west'],['✦',null],['E','east'],['SW','southwest'],['S','south'],['SE','southeast']]) {
-  if(command){const el=button(label,()=>run(command),compass);el.setAttribute('aria-label',`Go ${command}`);}
+  if(command){const el=button(label,()=>run(command),compass);el.setAttribute('aria-label',`Go ${command}`);wayButtons[command]=el;}
   else {const span=document.createElement('span');span.textContent=label;compass.append(span);}
 }
-for(const direction of ['up','down','in','out'])button(direction,()=>run(direction),$('vertical'));
+for(const direction of ['up','down','in','out'])wayButtons[direction]=button(direction,()=>run(direction),$('vertical'));
 $('command-form').addEventListener('submit',e=>{e.preventDefault();if(!engine)return;run($('command').value);$('command').value='';});
 $('look').addEventListener('click',()=>engine&&run('look'));
 // A Load is a reversible step, not a point of no return: the session being
@@ -337,14 +344,22 @@ function setJournal(expanded){
 }
 function responsiveLayout(){
   for(const {node,marker} of utilityHomes){if(mobileLayout.matches)$('mobile-utilities').append(node);else marker.after(node);}
-  setJournal(journalPreference??!mobileLayout.matches);
+  // Stage view keeps the journal folded into a drawer; its newest response is in the scene.
+  setJournal(journalPreference??(!mobileLayout.matches&&!stageView()));
   $('preferences').open=false;
 }
+function setStageView(enabled){
+  document.body.classList.toggle('stage',enabled);
+  $('stage-toggle').setAttribute('aria-pressed',String(enabled));
+  journalPreference=null;responsiveLayout();
+  sceneMenu.position();sizeDesktopJournal();
+}
+$('stage-toggle').addEventListener('click',()=>{const enabled=!document.body.classList.contains('stage');storeStageView(enabled);setStageView(enabled);});
 $('journal-toggle').addEventListener('click',()=>{journalPreference=$('journal-body').hidden;setJournal(journalPreference);});
 $('journal-peek').addEventListener('click',()=>{journalPreference=true;setJournal(true);$('transcript').focus({preventScroll:true});});
 $('journal-close').addEventListener('click',()=>{journalPreference=false;setJournal(false);$('journal-toggle').focus();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobileLayout.matches&&!$('journal-body').hidden){journalPreference=false;setJournal(false);$('journal-toggle').focus();}if(e.key==='Escape')$('preferences').open=false;});
-mobileLayout.addEventListener('change',responsiveLayout);responsiveLayout();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(mobileLayout.matches||stageView())&&!$('journal-body').hidden){journalPreference=false;setJournal(false);$('journal-toggle').focus();}if(e.key==='Escape')$('preferences').open=false;});
+mobileLayout.addEventListener('change',responsiveLayout);
 // iOS visualViewport shrinks/pans with the keyboard; keep the dock in that
 // visible viewport, without changing story state or forcing input focus.
 function syncViewport(){
@@ -366,13 +381,13 @@ let journalFrame;
 function sizeDesktopJournal(){
   cancelAnimationFrame(journalFrame);
   journalFrame=requestAnimationFrame(()=>{
-    if(mobileLayout.matches||$('journal-body').hidden)return;
+    if(mobileLayout.matches||stageView()||$('journal-body').hidden)return;
     const log=$('transcript'),footer=document.querySelector('body>footer');
     const rect=log.getBoundingClientRect(),status=$('notice');
     const margins=getComputedStyle(status);
     const reserve=footer.getBoundingClientRect().height+status.getBoundingClientRect().height
       +parseFloat(margins.marginTop)+parseFloat(margins.marginBottom)+8;
-    const height=Math.max(120,Math.floor($('command-form').getBoundingClientRect().top-(rect.top+scrollY)-reserve));
+    const height=Math.max(96,Math.floor($('command-form').getBoundingClientRect().top-(rect.top+scrollY)-reserve));
     const value=height+'px';
     if(log.style.getPropertyValue('--journal-height')!==value)log.style.setProperty('--journal-height',value);
   });
@@ -381,4 +396,6 @@ const journalSizer=new ResizeObserver(sizeDesktopJournal);
 for(const el of [$('scene'),$('command-form'),$('notice'),document.querySelector('.masthead'),document.querySelector('.section-head'),document.querySelector('body>footer')])journalSizer.observe(el);
 new MutationObserver(sizeDesktopJournal).observe($('journal-body'),{attributes:true,attributeFilter:['hidden']});
 window.addEventListener('resize',sizeDesktopJournal);
+new LanternLight($('scene'),()=>$('reduce-motion').checked||matchMedia('(prefers-reduced-motion: reduce)').matches);
+setStageView(storedStageView());
 start();

@@ -132,3 +132,17 @@ passed; story checksum remains
 `e21b4e04a078349e9bbcc8d6a324c5d01ffc3f16db1e8c9c0f32294c01794b58`.
 Desktop and mobile opening/selected-mailbox screenshots were visually inspected.
 Physical iPhone keyboard/browser chrome remains unverified.
+
+### Living stage (Goal 2, milestone 4)
+
+`tests/browser/living-stage.spec.js` adds four tests: arrival animation restarts
+per room, never alters painting geometry and is removed by reduced motion;
+lantern light appears only with a carried light, follows the pointer, resets on
+leave and disappears with darkness (layers and markers empty); the compass marks
+only recorded routes, follows Undo and stays unmarked in the forest and
+clearing; stage view keeps 3:2, Look above the dock, no horizontal overflow at
+1024–1920px, the response inside the painting, a drawer journal and the stored
+preference, while phones keep the existing peek. Local run: 50 node tests, 36
+Chromium browser tests and the production build passed. The WebKit browser
+binary could not be downloaded in the review environment, so the WebKit suite
+is left to CI.

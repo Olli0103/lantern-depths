@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Living stage (Goal 2, milestone 4)
+
+- **Stage view** (desktop, opt-in, remembered per browser): the painting fills the window (1002×668 instead of 690×460 at 1440×900), the newest original response appears inside the scene with the command that caused it, and the journal opens as a drawer from the response, the Journal button or Escape to close.
+- **Arrival:** a new room fades in from darkness once its painting has decoded. Only opacity animates; geometry, crops and concealment rules are unchanged. Off under reduced motion.
+- **Lantern light:** rooms lit only by a light the player brings get a warm pool of light that darkens the edges and follows a mouse pointer. Markers stay above it; darkness remains fully concealed.
+- **Remembered ways:** compass directions actually travelled from the current room are marked and name their destination. Built only from the existing discovery record: no exit-table reads, no inferred return routes, mazes and the forest stay unmarked.
+- **Shell:** the region label above the painting no longer repeats the title; the desktop journal's minimum height lets the footer clear the parser dock at 1440×900.
+- New `tests/browser/living-stage.spec.js` (Chromium and WebKit configuration). No change to story files, adapters or save format.
+
 ## 1.1.1 — Responsive desktop journal (2026-09-10)
 
 - Desktop journal fills spare vertical space using actual scene, status and command-dock geometry; resizes with the window.

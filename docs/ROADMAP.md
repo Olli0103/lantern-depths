@@ -24,24 +24,24 @@ reduced motion and keyboard/touch parity are acceptance criteria, not polish.
 
 Presentation only. No story bytes, adapters or save formats change.
 
-- [ ] **Arrival.** A room change fades in from darkness once the new painting has
+- [x] **Arrival.** A room change fades in from darkness once the new painting has
   decoded. Geometry never animates, previous-room pixels are never shown under a
   new crop, and the effect is off under reduced motion.
-- [ ] **Lantern light.** In rooms lit only by a light source the player brings, a
+- [x] **Lantern light.** In rooms lit only by a light source the player brings, a
   warm pool of light darkens the edges of the painting. It follows the pointer on
   fine-pointer devices and rests in the centre otherwise. It is purely cosmetic:
   markers stay visible and a dark room stays fully concealed.
-- [ ] **Remembered ways.** The compass marks directions the player has actually
+- [x] **Remembered ways.** The compass marks directions the player has actually
   travelled from the current room and names where they led. Untravelled
   directions remain neutral and usable. Mazes and other ambiguous places stay
   unmarked. Source is the existing discovery record only: no exit-table reads and
   no inferred reverse routes.
-- [ ] **Stage view.** An opt-in desktop view where the painting fills the window.
+- [x] **Stage view.** An opt-in desktop view where the painting fills the window.
   The newest original response appears inside the scene (trimmed, never
   paraphrased); the compass, nearby objects, satchel and journal become overlay
   drawers; the parser dock is unchanged. The choice is remembered per browser.
   Whether it becomes the default is decided after playtesting.
-- [ ] **Shell fixes.** No duplicated brand label above the painting; the region
+- [x] **Shell fixes.** No duplicated brand label above the painting; the region
   label appears only where a region is named.
 
 Acceptance: every existing guarantee in the browser suites still holds (3:2
@@ -83,6 +83,16 @@ runtime AI, auto-solving, hidden-exit maps and speculative performance work.
 
 - 2026-11-04: goal accepted after a code, documentation and in-browser review.
   Starting milestone 4.
+- Milestone 4 implemented (unreleased): arrival fade, lantern light, remembered
+  ways, opt-in stage view and shell fixes, all in `src/stage.js` plus styles; no
+  story, adapter or save change. The desktop journal floor dropped from 120px to
+  96px so the footer clears the parser dock at 1440×900. Covered by
+  `tests/browser/living-stage.spec.js` (also listed for WebKit). Remaining
+  limitations: stage view is opt-in until playtested; lantern light does not
+  dim with the lamp's remaining power; touch devices get a resting, not a
+  following, light; the response in the scene can cover a corner of the
+  painting (markers stay above it). WebKit could not be run locally in the
+  review environment (browser download blocked); CI runs it.
 
 # Goal 1 (completed): a fully authored illustrated adventure
 
