@@ -51,7 +51,7 @@ main{max-width:calc(var(--scene-max-height)*1.5 + 24px + var(--rail) + 2*var(--g
 #scene[data-painting='error'] #object-layers,#scene[data-painting='error'] #hotspots{visibility:hidden}
 /* No coordinates should animate across unrelated rooms or container changes. */
 .scene-object{transition:filter .2s}
-.scene-object[data-object-id='157']{z-index:2}
+.scene-object[data-object='LEAVES']{z-index:2}
 
 /* Comfort controls stay subordinate to the room. */
 #saves-dialog{width:min(650px,calc(100vw - 32px));max-height:85dvh;overflow:auto}
@@ -77,8 +77,8 @@ main{max-width:calc(var(--scene-max-height)*1.5 + 24px + var(--rail) + 2*var(--g
 #scene-actions #verbs button,#scene-actions #relations button{min-height:44px;font:13px system-ui;padding:8px 12px}
 #contents{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}#contents:empty{display:none}#contents p{width:100%;margin:0 0 3px;color:var(--muted);font:12px system-ui}#contents button{min-height:40px;font:12px system-ui}
 .scene-object[data-placement='floor-paper']{transform:translate(-50%,-50%) rotate(-12deg) scaleY(.68)}
-.scene-object[data-placement='floor'][data-object-id='227']{transform:translate(-50%,-50%) rotate(-65deg)}
-.scene-object[data-placement='floor'][data-object-id='92']{transform:translate(-50%,-50%) rotate(8deg) scaleY(.62)}
+.scene-object[data-placement='floor'][data-object='SWORD']{transform:translate(-50%,-50%) rotate(-65deg)}
+.scene-object[data-placement='floor'][data-object='PAINTING']{transform:translate(-50%,-50%) rotate(8deg) scaleY(.62)}
 .scene-object[data-placement='shelf']{filter:drop-shadow(0 2px 2px #0009)}
 .scene-object[data-placement='contents']{z-index:4}
 /* Lightweight contextual surface; the same actions become a thumb sheet. */

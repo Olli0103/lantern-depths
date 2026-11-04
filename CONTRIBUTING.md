@@ -35,15 +35,21 @@ npm ci
 npm run dev
 ```
 
+The paintings make a full clone about 160 MB. To download only what the current version needs, add `--filter=blob:none` to the clone command; Git then fetches older files on demand. See [repository weight](docs/REPOSITORY-WEIGHT.md).
+
 Use **Node.js 24**. Open the URL Vite prints. Installation prepares the interpreter, archived story and optimized art automatically. If the submodule is missing, run `git submodule update --init --recursive` and repeat `npm ci`.
 
 ### Find the right place
 
 | Area | Starting points |
 | --- | --- |
-| Interface and layout | `src/main.js`, `src/style.css`, `src/ui.css` |
+| A room: painting, caption, markers, floor points | `src/rooms.js` (one record per room, keyed by story symbol) |
+| Story names instead of numbers | `src/symbols.js` (`O.MAILBOX`, `F.OPENBIT`, `G.WATER_LEVEL`) |
+| State-dependent paintings and labels | `src/world-state.js`, `src/presentation.js`, `src/dam-region.js` |
+| Object placement and object artwork | `src/staging.js`, `src/expedition.js`, `src/props.js`, `src/layers.js` |
+| Interface and layout | `src/main.js` (wiring), `src/ui/` (scene, commands, journal, saves, settings, layout), `src/style.css`, `src/ui.css` |
+| Living stage effects | `src/stage.js` |
 | Object actions and picture menus | `src/interactions.js`, `src/scene-menu.js` |
-| Room art and object placement | `src/regions.js`, `src/scenes.js`, `src/staging.js`, `src/layers.js`, regional modules |
 | Image loading | `src/painting.js`, `src/art.js` |
 | Engine and build adapter | `src/engine.js`, `scripts/story-adapter.mjs`, `docs/story-symbols.json` |
 | Saves and Undo | `src/saves.js`, `src/checkpoints.js` |
@@ -66,7 +72,7 @@ These are the core constraints for every contribution:
 
 ## Contribute artwork or staging
 
-For a placement fix, start with the smallest relevant room or regional module. Check the original description and the actual picture geometry—not just a plausible coordinate.
+For a placement fix, start with the room's record in `src/rooms.js`; each record documents its fields at the top of the file. Use names from `src/symbols.js`, never raw object numbers: a mistyped name fails the tests instead of silently matching nothing. Check the original description and the actual picture geometry—not just a plausible coordinate.
 
 For new generated paintings or sprites:
 

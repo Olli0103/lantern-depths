@@ -4,7 +4,7 @@
 
 ## Current architecture
 
-`src/main.js` (DOM interface) → `src/engine.js` (Glk presentation adapter and read-only state access) → ifvms ZVM → pinned Zork story.
+`src/main.js` and `src/ui/` (DOM interface) → `src/engine.js` (Glk presentation adapter and read-only state access) → ifvms ZVM → pinned Zork story.
 
 All interactions are parser commands. The UI never sets game-object attributes, inventory parents, score or puzzle flags. We read the V3 status globals and object tables directly. Known object IDs/attribute bits are release-specific and must be revalidated for any replacement executable.
 

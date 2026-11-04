@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Contributor-ready structure (Goal 2, milestone 5)
+
+No change to what players see; the full winning route produces identical scenes, layers, labels and actions on both builds.
+
+- **One record per room** in `src/rooms.js`, keyed by story symbol, replaces room data spread across six files (including the generated `regions.js` with 96 empty stubs).
+- **Named story symbols** (`src/symbols.js`): `O.MAILBOX`, `F.OPENBIT`, `G.WATER_LEVEL` instead of raw numbers; unknown names throw. CSS addresses objects as `[data-object="RUG"]`.
+- **`main.js` split** into `src/ui/` modules for scene, commands, journal, saves, settings and layout.
+- **Repository weight decision** in `docs/REPOSITORY-WEIGHT.md`; partial clone documented in the contributor guide.
+- New `tests/rooms.test.js` checks symbols, every room record on both builds, and that forest/maze records stay identical.
+
 ## Unreleased — Living stage (Goal 2, milestone 4)
 
 - **Stage view** (desktop, opt-in, remembered per browser): the painting fills the window (1002×668 instead of 690×460 at 1440×900), the newest original response appears inside the scene with the command that caused it, and the journal opens as a drawer from the response, the Journal button or Escape to close.

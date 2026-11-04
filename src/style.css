@@ -5,7 +5,7 @@
 .sprite{background-image:url('/art/webp/objects-atlas.webp');background-repeat:no-repeat;background-size:400% 200%}
 .scene-object{position:absolute;aspect-ratio:1;border:0;padding:0;border-radius:0;transform:translate(-50%,-50%);pointer-events:auto;transition:left .75s ease,top .75s ease,width .75s ease,filter .2s;filter:drop-shadow(0 4px 3px #0006);animation:reveal .2s ease}
 .scene-object:hover{background-color:transparent;border:0;filter:drop-shadow(0 0 5px #ffe3a8aa)}
-.scene-object[data-object-id='55']{z-index:2}.scene-object[data-object-id='240']{z-index:1}
+.scene-object[data-object='RUG']{z-index:2}.scene-object[data-object='TRAP_DOOR']{z-index:1}
 .scene-object.lamp-lit{filter:drop-shadow(0 0 7px #ffc565)}
 .scene-object:focus-visible{outline:2px dashed var(--gold);outline-offset:1px}
 .inventory-icon{display:inline-block;flex:none;width:35px;height:35px;margin-right:10px}
@@ -15,7 +15,7 @@
 #air{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #air i{position:absolute;left:30%;top:50%;width:2px;height:2px;border-radius:50%;background:#ffe5a1;opacity:0;animation:dust 11s linear infinite}
 #air i:nth-child(2){left:44%;top:68%;animation-delay:-3s}#air i:nth-child(3){left:67%;top:32%;animation-delay:-7s}#air i:nth-child(4){left:23%;top:73%;animation-delay:-4s}#air i:nth-child(5){left:76%;top:52%;animation-delay:-9s}#air i:nth-child(6){left:55%;top:64%;animation-delay:-6s}
-#scene[data-dark='true'] #air,#scene[data-room='33'] #air{display:none}
+#scene[data-dark='true'] #air,#scene[data-room-name='CELLAR'] #air{display:none}
 @keyframes dust{0%{transform:translate(0,12px);opacity:0}30%{opacity:.25}100%{transform:translate(32px,-70px);opacity:0}}
 @keyframes reveal{from{opacity:0}to{opacity:1}}
 #relations{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:flex;gap:5px;flex-wrap:wrap}#relations:empty{display:none}#relations button{font:11px system-ui;padding:8px}
@@ -26,8 +26,8 @@
 .reduce-motion *, .reduce-motion *::before,.reduce-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:680px){.masthead nav{flex-wrap:wrap;justify-content:flex-end;gap:0}.masthead nav button,#preferences summary{padding:8px 10px}.settings-panel{right:-70px}#inventory .inventory-icon{width:28px;height:28px}.scene-object{min-width:24px}}
-.scene-object[data-object-id='55']{transform:translate(-50%,-50%) scaleY(.48)}
-.scene-object[data-object-id='240']{transform:translate(-50%,-50%) scaleY(.58)}
+.scene-object[data-object='RUG']{transform:translate(-50%,-50%) scaleY(.48)}
+.scene-object[data-object='TRAP_DOOR']{transform:translate(-50%,-50%) scaleY(.58)}
 
 /* Underground: conceal immediately; only entrances receive a brief fade. */
 .encounter-sprite{background-image:url('/art/webp/troll-atlas.webp');background-size:200% 200%;background-repeat:no-repeat}

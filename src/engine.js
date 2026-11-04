@@ -1,5 +1,6 @@
 import adapters from './story-adapters.json' with {type:'json'};
 import { EntropyTape } from './checkpoints.js';
+import { O, F } from './symbols.js';
 // Presentation adapter for ifvms; all puzzle logic remains in the original story.
 export class Engine {
   constructor(ZVM, bytes) {
@@ -66,7 +67,7 @@ export class Engine {
     vm.resume();
     return this.output.trim();
   }
-  completed(){const f=this.adapter.finish;return this.state().room===244&&!!f&&(this.vm.stack.getUint32(this.vm.frameptr)>>>8)===f.caller&&(this.vm.pc===f.read||(this.vm.quit&&this.vm.pc===f.quit));}
+  completed(){const f=this.adapter.finish;return this.state().room===O.STONE_BARROW&&!!f&&(this.vm.stack.getUint32(this.vm.frameptr)>>>8)===f.caller&&(this.vm.pc===f.read||(this.vm.quit&&this.vm.pc===f.quit));}
   raw(id){if(!id)return 0;const value=this.adapter.objects?.[id]??id;if(!Number.isInteger(value)||value<1||value>250)throw Error('Unknown object');return value;}
   canonical(id){return this.reverse?.[id]??id;}
   mapped(kind,id){const map=this.adapter[kind];if(!map)return id;if(!Object.hasOwn(map,id))throw Error(`Unmapped ${kind} symbol: ${id}`);return map[id];}
@@ -88,31 +89,32 @@ export class Engine {
   parent(id) { return this.canonical(this.vm.get_parent(this.raw(id))); }
   inventory() {
     const items = [];
-    for (const id of this.children(44)) items.push({ id, name: this.name(id) });
+    for (const id of this.children(O.ADVENTURER)) items.push({ id, name: this.name(id) });
     return items;
   }
   visible(id) {
-    if (this.flag(id, 7)) return false;
+    if (this.flag(id, F.INVISIBLE)) return false;
     let parent = this.parent(id);
     const room = this.state().room;
     const seen = new Set();
     while (parent && !seen.has(parent)) {
-      if (parent === room || parent === 44) return true;
+      if (parent === room || parent === O.ADVENTURER) return true;
       seen.add(parent);
-      if (this.flag(parent,7)) return false;
-      if (!this.flag(parent, 11) && !this.flag(parent, 12)) return false;
+      if (this.flag(parent, F.INVISIBLE)) return false;
+      // Contents are seen only through an open or transparent container.
+      if (!this.flag(parent, F.OPENBIT) && !this.flag(parent, F.TRANSBIT)) return false;
       parent = this.parent(parent);
     }
     return false;
   }
   carried(id) {
     const seen=new Set();let parent=this.parent(id);
-    while(parent&&!seen.has(parent)){if(parent===44)return true;seen.add(parent);parent=this.parent(parent);}
+    while(parent&&!seen.has(parent)){if(parent===O.ADVENTURER)return true;seen.add(parent);parent=this.parent(parent);}
     return false;
   }
   lit() {
-    if (this.flag(this.state().room, 19)) return true;
-    for (let id = 1; id <= 250; id++) if (this.flag(id, 19) && this.visible(id)) return true;
+    if (this.flag(this.state().room, F.ONBIT)) return true;
+    for (let id = 1; id <= 250; id++) if (this.flag(id, F.ONBIT) && this.visible(id)) return true;
     return false;
   }
   snapshot() {

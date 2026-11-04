@@ -54,22 +54,24 @@ Desktop and mobile screenshots are inspected.
 
 Behaviour-preserving, protected by the existing suites.
 
-- [ ] One declarative record per room (painting, crop, caption, props, hotspots,
+- [x] One declarative record per room (painting, crop, caption, props, hotspots,
   state variants and labels) instead of the current split across `regions.js`,
   `supporting-regions.js`, `expedition.js`, `dam-region.js`, `props.js` and
   `staging.js`. The generated `regions.js` loses its 96 empty stubs.
-- [ ] Named story symbols in interface code instead of raw numbers such as
+- [x] Named story symbols in interface code instead of raw numbers such as
   `room===64&&engine.flag(230,11)`; every name is checked against both builds'
   adapters.
-- [ ] Split `main.js` into shell, rendering, selection, saves and layout modules
+- [x] Split `main.js` into shell, rendering, selection, saves and layout modules
   with readable formatting.
-- [ ] Decide and document repository weight (161 MB of PNG masters in Git): Git
+- [x] Decide and document repository weight (161 MB of PNG masters in Git): Git
   LFS or a separate provenance store, without losing the integrated `public/art`
   files AGENTS.md requires.
 
 ## 6 — Individual paintings for every room
 
-- [ ] Replace quarter-atlas crops (96 rooms on 17 atlases, 768×512 per room) with
+- [ ] Choose the master format for new plates first (see `REPOSITORY-WEIGHT.md`).
+- [ ] Replace quarter-atlas crops (90 rooms still on 17 atlases, 768×512 per room;
+  `node scripts/catalog-art.mjs` reports the current count) with
   individual full-resolution plates, ordered by how often the winning route and
   typical play visit them. Record prompts and provenance as for existing art.
   Forest and maze rooms stay deliberately alike.
@@ -93,6 +95,28 @@ runtime AI, auto-solving, hidden-exit maps and speculative performance work.
   following, light; the response in the scene can cover a corner of the
   painting (markers stay above it). WebKit could not be run locally in the
   review environment (browser download blocked); CI runs it.
+- Milestone 5 implemented (unreleased), behaviour-preserving:
+  - `src/rooms.js` holds one record per room, keyed by ZIL symbol (painting,
+    crop, caption, setting, region, ambience, listed objects, markers, floor
+    points, mounts). It replaces `regions.js` (96 empty stubs) and
+    `supporting-regions.js`, and the room tables in `scenes.js`, `staging.js`,
+    `expedition.js` and `dam-region.js`. The four unconditional hero paintings
+    moved from `sceneVariant` into their records.
+  - `src/symbols.js` exposes `O`, `F`, `G`, `P` from `docs/story-symbols.json`;
+    unknown names throw. Interface code, the prop table and CSS selectors
+    (`data-object`, `data-room-name`) use names instead of numbers.
+  - `main.js` is now wiring only; `src/ui/` has scene, commands, journal,
+    saves, settings and layout modules sharing one `app` session object.
+  - Equivalence evidence: a fingerprint of all 110 room records plus scene,
+    painting, chapter, state notes, visible objects, layers, ambience, actions,
+    labels and artwork after each of the 409 winning-route commands was
+    identical before and after, on both builds. Node tests (now 53, with
+    `tests/rooms.test.js`), the 36-test Chromium suite and the build pass.
+  - Repository weight: masters stay in plain Git, partial clone documented,
+    follow-ups recorded in `REPOSITORY-WEIGHT.md`.
+  Remaining: `props.js`, `layers.js` and `expedition.js` still contain
+  per-object placement code rather than data; the PNG fallback still ships in
+  the Pages artifact.
 
 # Goal 1 (completed): a fully authored illustrated adventure
 

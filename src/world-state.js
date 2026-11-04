@@ -1,30 +1,36 @@
-import { damRooms,damCaption } from './dam-region.js';
-// Read-only visual adapter for the pinned release 119 image.
-// Global slots were verified against parser-driven state transitions.
-export const globalFlag=(engine,index)=>!!engine.global(index);
-export function worldState(engine){
+// Read-only visual adapter: puzzle-wide state the paintings depend on. Global
+// slots were verified against parser-driven state transitions on both builds.
+import { damRooms, damCaption } from './dam-region.js';
+import { O, F, G } from './symbols.js';
+
+export const globalFlag = (engine, global) => !!engine.global(global);
+
+export function worldState(engine) {
   return {
-    excavation:engine.global(62),
-    cyclopsSleeping:globalFlag(engine,10),
-    drained:engine.flag(95,6),
-    mirrorBroken:globalFlag(engine,35),
-    gatesOpen:globalFlag(engine,56),
-    cyclopsPassage:globalFlag(engine,87),
-    ropeTied:globalFlag(engine,99),
-    rainbow:globalFlag(engine,108),
+    excavation: engine.global(G.BEACH_DIG),
+    cyclopsSleeping: globalFlag(engine, G.CYCLOPS_FLAG),
+    drained: engine.flag(O.RESERVOIR, F.RLANDBIT),
+    mirrorBroken: globalFlag(engine, G.MIRROR_MUNG),
+    gatesOpen: globalFlag(engine, G.GATES_OPEN),
+    cyclopsPassage: globalFlag(engine, G.MAGIC_FLAG),
+    ropeTied: globalFlag(engine, G.DOME_FLAG),
+    rainbow: globalFlag(engine, G.RAINBOW_FLAG),
   };
 }
-export function sceneVariant(engine,scene){
-  if(!scene)return scene;
-  const room=engine.state().room,state=worldState(engine);
-  if(room===244&&engine.completed())return {...scene,art:'barrow-ending-v1',cell:undefined,caption:'A great and perilous adventure.',hotspots:[],ending:true};
-  if(room===117)return {...scene,art:'strange-passage-v2',cell:undefined};
-  if(room===205)return {...scene,art:'loud-room-v1',cell:undefined};
-  if(room===129)return {...scene,art:'altar-hero-v1',cell:undefined};
-  if(room===245)return {...scene,art:'shaft-hero-v1',cell:undefined};
-  if(room===249)return {...scene,art:engine.parent(108)===249?'drafty-lowered-v1':'drafty-raised-v1',cell:undefined};
-  if(room===155)return {...scene,art:'excavation-states-v1',cell:Math.max(0,Math.min(3,state.excavation+1))};
-  if(damRooms.has(room))return damCaption(engine,scene);
-  if([52,110].includes(room)&&state.mirrorBroken)return {...scene,art:'mirror-atlas',cell:1};
+
+// Paintings that change with the world. Static per-room paintings are in
+// src/rooms.js; this only covers what the VM state changes.
+export function sceneVariant(engine, scene) {
+  if (!scene) return scene;
+  const room = engine.state().room, state = worldState(engine);
+  if (room === O.STONE_BARROW && engine.completed()) {
+    return { ...scene, art: 'barrow-ending-v1', cell: undefined, caption: 'A great and perilous adventure.', hotspots: [], ending: true };
+  }
+  if (room === O.LOWER_SHAFT) {
+    return { ...scene, art: engine.parent(O.RAISED_BASKET) === O.LOWER_SHAFT ? 'drafty-lowered-v1' : 'drafty-raised-v1', cell: undefined };
+  }
+  if (room === O.SANDY_CAVE) return { ...scene, art: 'excavation-states-v1', cell: Math.max(0, Math.min(3, state.excavation + 1)) };
+  if (damRooms.has(room)) return damCaption(engine, scene);
+  if ((room === O.MIRROR_ROOM_1 || room === O.MIRROR_ROOM_2) && state.mirrorBroken) return { ...scene, art: 'mirror-atlas', cell: 1 };
   return scene;
 }
