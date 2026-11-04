@@ -11,3 +11,6 @@ public/licenses/
 build/
 
 public/art/webp/
+
+# Generated art awaiting integration: raw generator output stays local
+art-inbox/*/source/

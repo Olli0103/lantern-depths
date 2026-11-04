@@ -71,6 +71,8 @@ Behaviour-preserving, protected by the existing suites.
 
 - [x] Master format for new plates: lossless WebP (see `REPOSITORY-WEIGHT.md`).
 - [ ] Teach `prepare-art`, `catalog-art` and the painting fallback to accept `.webp` masters.
+- [ ] Batch 1 (twelve plates, 34 rooms): generation brief in `briefs/m6-batch-1-art.md`;
+  `scripts/ingest-art.mjs` turns generator PNGs into verified lossless WebP masters.
 - [ ] Replace quarter-atlas crops (90 rooms still on 17 atlases, 768×512 per room;
   `node scripts/catalog-art.mjs` reports the current count) with
   individual full-resolution plates, ordered by how often the winning route and
