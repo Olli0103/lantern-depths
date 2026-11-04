@@ -69,7 +69,8 @@ Behaviour-preserving, protected by the existing suites.
 
 ## 6 — Individual paintings for every room
 
-- [ ] Choose the master format for new plates first (see `REPOSITORY-WEIGHT.md`).
+- [x] Master format for new plates: lossless WebP (see `REPOSITORY-WEIGHT.md`).
+- [ ] Teach `prepare-art`, `catalog-art` and the painting fallback to accept `.webp` masters.
 - [ ] Replace quarter-atlas crops (90 rooms still on 17 atlases, 768×512 per room;
   `node scripts/catalog-art.mjs` reports the current count) with
   individual full-resolution plates, ordered by how often the winning route and

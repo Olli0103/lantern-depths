@@ -25,10 +25,13 @@ Decided 2026-11-04 (Goal 2, milestone 5).
 2. **Contributors may use a partial clone** (`--filter=blob:none`), which
    fetches only the blobs of the checked-out commit. It is documented in
    `CONTRIBUTING.md`.
-3. **Before milestone 6 adds plates**, choose the master format for new
-   artwork. A lossless master (PNG run through a lossless optimiser, or lossless
-   WebP) keeps provenance intact at a smaller size. Existing masters are not
-   recompressed, because their recorded hashes are provenance.
+3. **New masters are lossless WebP** (decided by the project owner,
+   2026-11-04). The generator's original output is converted losslessly, and
+   both hashes (original output and stored master) are recorded with the
+   prompt. Existing PNG masters are not recompressed, because their recorded
+   hashes are provenance. Before the first WebP master lands, `prepare-art`,
+   `catalog-art` and the painting fallback (`src/painting.js`, `src/art.js`)
+   must accept a `.webp` master, with a test.
 4. **Follow-up (behaviour change, separate increment):** point the painting
    fallback at the largest WebP variant and leave PNG masters out of the Pages
    artifact. That shrinks every deployment by about 160 MB. It changes what
