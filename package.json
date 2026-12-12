@@ -19,6 +19,7 @@
   "type": "module",
   "dependencies": {
     "ifvms": "^1.1.6",
+    "three": "^0.180.0",
     "vite": "^8.2.2"
   },
   "private": true,

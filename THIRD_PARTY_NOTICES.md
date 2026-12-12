@@ -17,3 +17,9 @@ Pinned npm package: ifvms 1.1.6, MIT, the ifvms.js team. Its complete licence is
 ## New artwork
 
 The environment paintings were generated specifically for this project using the built-in image-generation tool. They are not assets from the original game's commercial packaging or from any later Zork game. No claim is made that the tool used was Google Imagen. See `public/art/README.md` for usage terms and `docs/ART-PROMPTS.md` for prompts.
+
+## Three.js
+
+The optional 3D view uses Three.js r180 for geometry, transforms, and color conversion.
+The Three.js authors distribute it under the MIT license. The build copies the license
+from the dependency to `licenses/three.txt`. See [Three.js](https://threejs.org/).

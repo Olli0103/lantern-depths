@@ -10,7 +10,7 @@ export class SceneMenu {
     window.visualViewport?.addEventListener('scroll',()=>this.position());
     window.addEventListener('scroll',()=>this.position(),{passive:true,capture:true});
   }
-  anchor(){return this.scene.querySelector(`[data-object-id="${this.anchorId}"], [data-select-id="${this.anchorId}"]`)??document.querySelector(`[data-select-id="${this.anchorId}"]`);}
+  anchor(){return this.scene.querySelector(`#pins [data-select-id="${this.anchorId}"]`)??this.scene.querySelector(`[data-object-id="${this.anchorId}"], [data-select-id="${this.anchorId}"]`)??document.querySelector(`[data-select-id="${this.anchorId}"]`);}
   open(id){
     // Accessible sidebar is a complete fallback on browsers without Popover.
     if(!this.panel.showPopover)return false;

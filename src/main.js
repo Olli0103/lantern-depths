@@ -21,6 +21,8 @@ const undoHistory=new UndoHistory(),commandHistory=new CommandHistory();
 let storyHash='';
 const storyCatalog={};
 const checkpoint=()=>capture(engine,history,discovery,storyHash);
+let hud;
+let cinema=new URLSearchParams(location.search).has('3d')||import.meta.env.VITE_DEPTH==='true';
 let engine, story, selected = null, history = [], targeting = null, lastArrival = '';
 const sound = new Soundscape();
 let discovery=new Discovery();
@@ -70,6 +72,7 @@ function renderPeek(){
   peek.textContent=short;peek.hidden=!short||!$('journal-body').hidden||!mobileLayout.matches;
 }
 function select(id,anchor=null) {
+  if(cinema)hud?.close();
   if(targeting) {
     const attempt=targeting;
     if(attempt.id===id){cancelTarget();return;}
@@ -77,9 +80,9 @@ function select(id,anchor=null) {
     return;
   }
   selected=id;
-  if(!anchor)sceneMenu.close();
+  if(!anchor&&!cinema)sceneMenu.close();
   renderSelection();
-  if((anchor||window.matchMedia('(max-width:760px)').matches)&&sceneMenu.open(id))return;
+  if((cinema||anchor||window.matchMedia('(max-width:760px)').matches)&&sceneMenu.open(id))return;
   if(window.matchMedia('(max-width:760px)').matches) $('selection').scrollIntoView({block:'nearest',behavior:'instant'});
 }
 function cancelTarget() {
@@ -195,6 +198,7 @@ function render() {
   document.querySelectorAll('.compass button, #vertical button, #command-form button').forEach(el=>{if(el.id!=='undo')el.disabled=!!engine.vm.quit;});
   $('undo').disabled=!undoHistory.length;
   renderLog();
+  hud?.update(engine,visible,history.at(-1),cinema);
 }
 function run(command) {
   command=command.trim();if(!command)return;
@@ -235,7 +239,7 @@ for(const [label,command] of [['NW','northwest'],['N','north'],['NE','northeast'
   else {const span=document.createElement('span');span.textContent=label;compass.append(span);}
 }
 for(const direction of ['up','down','in','out'])button(direction,()=>run(direction),$('vertical'));
-$('command-form').addEventListener('submit',e=>{e.preventDefault();if(!engine)return;run($('command').value);$('command').value='';});
+$('command-form').addEventListener('submit',e=>{e.preventDefault();if(!engine)return;run($('command').value);$('command').value='';if(cinema)$('command').blur();});
 $('look').addEventListener('click',()=>engine&&run('look'));
 // A Load is a reversible step, not a point of no return: the session being
 // replaced is pushed onto the Undo history first, so a misclick on Load (which
@@ -331,6 +335,7 @@ function setJournal(expanded){
   $('journal-toggle').setAttribute('aria-expanded',String(expanded));
   $('journal-body').hidden=!expanded;
   for(const el of document.querySelectorAll('.world,.sidebar,footer'))el.inert=expanded&&mobileLayout.matches;
+  if(cinema)document.querySelector('.world').inert=false;
   if(expanded)$('journal-toggle').removeAttribute('data-unread');
   if(engine)renderPeek();
   if(expanded){requestAnimationFrame(()=>{const log=$('transcript'),latest=log.lastElementChild;log.scrollTop=latest?latest.offsetTop-parseFloat(getComputedStyle(log).paddingTop):0;});}
@@ -381,4 +386,17 @@ const journalSizer=new ResizeObserver(sizeDesktopJournal);
 for(const el of [$('scene'),$('command-form'),$('notice'),document.querySelector('.masthead'),document.querySelector('.section-head'),document.querySelector('body>footer')])journalSizer.observe(el);
 new MutationObserver(sizeDesktopJournal).observe($('journal-body'),{attributes:true,attributeFilter:['hidden']});
 window.addEventListener('resize',sizeDesktopJournal);
-start();
+async function switchView(on){
+  sceneMenu.close();
+  if(!hud){
+    const {mount}=await import('./depth/hud.js');
+    hud=mount({select,run,notice,closeSelection:()=>sceneMenu.close(),toggle:switchView});
+  }
+  cinema=on;hud.activate(on);
+  $('preferences').open=false;
+  if(!on)responsiveLayout();
+  if(engine)render();
+}
+$('depth-mode').onclick=()=>switchView(true);
+if(cinema)switchView(true).catch(()=>{cinema=false;notice('3D view unavailable.');}).finally(start);
+else start();
