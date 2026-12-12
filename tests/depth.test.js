@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { Engine } from '../src/engine.js';
 import { sceneObjects, scenes } from '../src/scenes.js';
 import { world, modeled } from '../src/depth/world.js';
+import { spawn, navigation, perspective } from '../src/depth/walk.js';
 import { camera } from '../src/depth/model.js';
 const VM = createRequire(import.meta.url)('ifvms/src/zvm.js');
 const make = () => new Engine(VM, readFileSync('public/story-source.z3'));
@@ -70,4 +71,45 @@ test('every room has a 3D builder and real reachable snapshots produce finite ca
     }
   }
   assert.equal(reached.size, 108);
+});
+
+test('Walking collides with real meshes and uses story directions for passages', () => {
+  const e = make();
+  function enter(...commands) {
+    for (const c of commands) e.command(c);
+    const vis = sceneObjects(e),
+      model = world(e, vis);
+    return {
+      p: spawn(model.view),
+      step: navigation(model, e.state().room, vis.includes(240) && e.flag(240, 11), e.state().name),
+    };
+  }
+  const yard = enter();
+  const p = { ...yard.p, x: -3.27, yaw: 0 };
+  assert.equal(yard.step(p, 1, 0, 10), undefined);
+  assert.ok(p.z > 6.1 && p.z < 6.65, 'stopped before the mailbox');
+  assert.equal(yard.step(yard.p, 0, -1, 5), 'north');
+  const north = enter('north');
+  assert.equal(north.step(north.p, 0, -1, 17), 'east');
+  const rear = enter('east');
+  assert.equal(rear.step(rear.p, 1, 0, 10), 'west');
+  e.command('west');
+  assert.equal(e.state().room, 85, 'a closed window is still locked');
+  const kitchen = enter('open window', 'west');
+  assert.equal(e.state().room, 27);
+  kitchen.step(kitchen.p, 1, 0, 9);
+  assert.ok(kitchen.p.z > 3 && kitchen.p.z < 3.25, 'table stops movement');
+  assert.equal(kitchen.step({ ...kitchen.p, z: 4.7, yaw: 0 }, 0, -1, 6), 'west');
+  const living = enter('west', 'take lamp', 'turn on lamp', 'move rug', 'open trapdoor');
+  assert.equal(living.step(living.p, 1, 0, 6), 'down');
+  assert.equal(e.state().room, 75, 'walking simulation does not modify the VM');
+});
+test('A 180 degree turn keeps the eye fixed and culls points behind the player', () => {
+  const view = [[0, 1.7, 0], [0, 1.7, -1], 65],
+    p = spawn(view);
+  p.yaw += Math.PI;
+  const f = camera(perspective(p, 65), 1.6);
+  assert.deepEqual(f.data.slice(0, 3), view[0]);
+  assert.ok(f.project([0, 1.7, -2])[0] < 0);
+  assert.ok(Math.abs(f.project([0, 1.7, 2])[0] - 50) < 0.001);
 });

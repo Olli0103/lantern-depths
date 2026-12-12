@@ -167,6 +167,8 @@ void init(int count){
 }
 void* render(int w,int h,int start,int stop,int passes,int frame){
  V* view=(V*)(params+96);eye=view[0];forward=view[1];right=view[2];up=view[3];
+ const int fixed=nl;
+ if(params[108]>0 && nl<12)lights[nl++]={eye+V{0,-.32f,0},{3.8f,1.75f,.53f},7};
  int idx=0;
  for(int j=start;j<stop;j++)for(int i=0;i<w;i++){
   seed=hash(1+i+w*j+frame*331819u);
@@ -184,6 +186,7 @@ void* render(int w,int h,int start,int stop,int passes,int frame){
   }
   pixels[idx++]=0xff000000u|(display(color.z)<<16)|(display(color.y)<<8)|display(color.x);
  }
+ nl=fixed;
  return pixels;
 }
 }

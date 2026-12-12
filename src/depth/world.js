@@ -19,7 +19,19 @@ function interior(e, id, vis) {
     box(0, 4.27, j * 0.28 - 2, 10, 0.17, 0.275, beam, 1);
   }
   for (let s of [-1, 1]) {
-    box(s * 4.75, 2, 2, 0.25, 4.4, 9, oak, 2);
+    // Recessed connecting doorway between the kitchen and living room.
+    if ((kitchen && s === -1) || (living && s === 1)) {
+      box(s * 4.75, 2, 0.66, 0.25, 4.4, 6.32, oak, 2);
+      box(s * 4.75, 2, 6.65, 0.25, 4.4, 2, oak, 2);
+      box(s * 4.75, 3.54, 4.75, 0.25, 1.36, 1.88, oak, 2);
+      for (const z of [3.82, 5.67]) box(s * 4.61, 1.51, z, 0.44, 3.02, 0.16, beam, 2);
+      box(s * 4.61, 2.95, 4.75, 0.45, 0.19, 2.11, beam, 1);
+      box(s * 7.8, 1.5, 4.75, 0.2, 3.2, 2, '#141416');
+      box(s * 6.35, -0.06, 4.75, 3.2, 0.12, 2, oak, 1);
+      for (const z of [3.81, 5.69]) box(s * 6.35, 1.51, z, 3.2, 3.03, 0.15, beam, 1);
+      box(s * 6.35, 2.98, 4.75, 3.2, 0.22, 2, beam, 1);
+      light(s * 5.7, 1.72, 4.75, 2.8, 3.4);
+    } else box(s * 4.75, 2, 2.5, 0.25, 4.4, 10, oak, 2);
     for (let i = 0; i < 5; i++) {
       box(s * 4.54, 2, i * 1.95 - 1, 0.28, 4.25, 0.27, beam, 2);
       box(0, 3.98, i * 1.95 - 1, 9.5, 0.4, 0.32, beam, 1);
@@ -172,6 +184,14 @@ function interior(e, id, vis) {
       for (let s of [-1, 1]) box(i * 1.77, 2.55, 0.4 + i * 0.43, 0.21, 5.3, 0.25, beam, 2, s * 0.72);
     for (let j = 0; j < 13; j++) box(r(-3, 3), 0.4, r(-0.9, 1.4), 0.84, 0.81, 0.81, oak, 2, 0, r(-0.3, 0.3));
   }
+  for (let i = 0; i < 26; i++) box(0, i * 0.168, 7.44, 9.42, 0.164, 0.19, tint(oak, r(0.69, 1)), 1);
+  for (let i = -2; i <= 2; i++) box(i * 2.15, 2, 7.25, 0.18, 4.2, 0.23, beam, 2);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++)
+      box(s * (3.92 - 0.77 * i), 0.43, 6.73, 0.74, 0.87, 0.79, tint(oak, r(0.55, 0.88)), 1);
+    for (const y of [0.23, 3.66]) box(s * 4.57, y, 3.11, 0.16, 0.15, 8.35, beam, 1);
+  }
+  lantern(2.15, 2.33, 7.01);
   light(-1.68, 3.38, 3.52, e.flag(146, 19) && e.visible(146) ? 8 : 4.4, 8);
   return b.done([[0.1, 2.5, 6.75], [0, 1.04, 0.4], 56], 1);
 }
@@ -291,6 +311,15 @@ function cavern(e, id, visible) {
     for (let s of [-1, 1]) stone(0.212 * s, 2.47, 0.294, 0.07, 0.04, 0.053, '#ffc450', 4);
     points[150] = [0, 1.59, 0.48];
   }
+  // The return passage continues behind the arrival point.
+  const span = maze ? 2.54 : 4.32;
+  for (const s of [-1, 1])
+    for (let j = 0; j < 10; j++) {
+      for (let k = 0; k < 8; k++)
+        box(s * span, j * 0.47, 6.4 + k * 1.04, 0.74, 0.46, 1.026, tint(stoneColor, r(0.62, 0.95)), 3);
+      for (let k = 0; k < 4; k++)
+        box(s * (1.55 + k * 0.9), j * 0.47, 9.23, 0.89, 0.46, 0.74, tint(stoneColor, r(0.62, 0.95)), 3);
+    }
   equipment(b, e, id, visible);
   light(-1.26, 2.37, 3.66, 8.5, 8, [1, 0.48, 0.17]);
   light(1.33, 2.51, -4.68, 12, 8, [0.16, 0.6, 1.1]);

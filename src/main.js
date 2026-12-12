@@ -239,7 +239,7 @@ for(const [label,command] of [['NW','northwest'],['N','north'],['NE','northeast'
   else {const span=document.createElement('span');span.textContent=label;compass.append(span);}
 }
 for(const direction of ['up','down','in','out'])button(direction,()=>run(direction),$('vertical'));
-$('command-form').addEventListener('submit',e=>{e.preventDefault();if(!engine)return;run($('command').value);$('command').value='';});
+$('command-form').addEventListener('submit',e=>{e.preventDefault();if(!engine)return;run($('command').value);$('command').value='';if(cinema)$('command').blur();});
 $('look').addEventListener('click',()=>engine&&run('look'));
 // A Load is a reversible step, not a point of no return: the session being
 // replaced is pushed onto the Undo history first, so a misclick on Load (which
@@ -390,7 +390,7 @@ async function switchView(on){
   sceneMenu.close();
   if(!hud){
     const {mount}=await import('./depth/hud.js');
-    hud=mount({select,notice,closeSelection:()=>sceneMenu.close(),toggle:switchView});
+    hud=mount({select,run,notice,closeSelection:()=>sceneMenu.close(),toggle:switchView});
   }
   cinema=on;hud.activate(on);
   $('preferences').open=false;

@@ -27,13 +27,13 @@ function rose() {
     '<circle cx="100" cy="100" r="8" fill="#121918"/><circle cx="100" cy="100" r="3" fill="currentColor"/></svg>'
   );
 }
-export function mount({ select, notice, closeSelection, toggle }) {
+export function mount({ select, run, notice, closeSelection, toggle }) {
   const body = document.body,
     scene = $('scene');
   let timer;
   scene.insertAdjacentHTML(
     'beforeend',
-    '<div id="stage"><canvas id="traced" aria-label="3D environment. Drag to orbit, scroll to zoom."></canvas><div id="pins"></div><div id="motes"></div></div>',
+    '<div id="stage"><canvas id="live" aria-hidden="true"></canvas><canvas id="traced" aria-label="3D environment. Use WASD to walk and drag to look around."></canvas><div id="pins"></div><div id="reticle"></div><span id="aim" hidden></span><div id="motes"></div></div>',
   );
   body.insertAdjacentHTML(
     'beforeend',
@@ -47,8 +47,10 @@ export function mount({ select, notice, closeSelection, toggle }) {
  <button data-panel="menu" aria-label="Settings">${icon('settings')}</button>
  </nav></div>
  <div id="shade"></div>
+ <div id="instructions"><span>W A S D &nbsp; Walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; E &nbsp; Interact &nbsp; · &nbsp; F &nbsp; Mouse look</span><span>Move with the stick · Swipe to look</span></div>
+ <div id="stick" role="group" aria-label="Walk"><i></i></div>
  <div id="narration"><div id="realm"></div><h1 id="where"></h1><p id="reply" aria-live="polite"></p></div>
- <div id="dial">${rose()}<div id="bearings"></div><button id="ascend" aria-label="More directions" title="Up, down, in and out"></button><div id="levels" hidden></div></div>
+ <div id="dial">${rose()}<div id="heading"></div><div id="bearings"></div><button id="ascend" aria-label="More directions" title="Up, down, in and out"></button><div id="levels" hidden></div></div>
  <div id="tools"><button data-panel="near">${icon('look')}Nearby</button><button id="recenter" hidden>Reset view</button></div>
  <div id="drawer" hidden><div class="drawer-head"><h2 id="drawer-title"></h2><button id="dismiss" aria-label="Close panel">×</button></div>
  <section id="custom-menu"><div class="shortcuts"><button data-for="save">Quick save</button><button data-for="load">Quick load</button></div>
@@ -61,7 +63,7 @@ export function mount({ select, notice, closeSelection, toggle }) {
  <a href="https://github.com/Olli0103/lantern-depths" rel="noopener" target="_blank">Source &amp; credits</a></section>
  </div></div>`,
   );
-  const render3 = renderer(select, notice);
+  const render3 = renderer(select, notice, run, closeSelection);
   const host = $('hud'),
     panels = { near: $('objects'), bag: $('inventory'), journal: $('transcript'), menu: $('custom-menu') };
   const homes = Object.values(panels).map((el) => {
@@ -170,7 +172,7 @@ export function mount({ select, notice, closeSelection, toggle }) {
   }
   $('help-title').insertAdjacentHTML(
     'afterend',
-    '<p id="extra-help" hidden>Drag to change the camera angle in 3D rooms. Scroll to zoom and double-click to reset. Select glowing diamonds to interact. Use the compass to move and its center for up, down, in and out. Settings lets you return to the illustrated view at any time. Press J for journal, I for inventory or M for map.</p>',
+    '<p id="extra-help" hidden>Walk with WASD, hold Shift to run and drag or use the arrow keys to look around. Press F for mouse look and Escape to release the cursor. Press E to select an object near the reticle. On touchscreens use the stick and swipe to look. Walk to a room edge or through a doorway to try an exit. Reset view returns you to the starting position in this room. Select glowing diamonds to interact. Use the compass to move and its center for up, down, in and out. Settings lets you return to the illustrated view at any time. Press J for journal, I for inventory or M for map.</p>',
   );
   document.addEventListener('keydown', (ev) => {
     if (!body.classList.contains('cinema') || document.querySelector('dialog[open]')) return;

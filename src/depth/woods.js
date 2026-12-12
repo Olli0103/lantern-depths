@@ -29,7 +29,7 @@ export function exterior(e, id, visible) {
   function fir(x, z, h) {
     const w = h * r(0.095, 0.167);
     pipe(x, h * 0.48, z, h * 0.021, h, 0.021, wood, 2, 7);
-    const close = z > -14;
+    const close = z > -14 && z < 19;
     for (let j = 0; j < 10; j++) {
       const y = h * (0.18 + j * 0.079),
         rad = w * (1 - j * 0.084),
@@ -136,11 +136,43 @@ export function exterior(e, id, visible) {
         );
     }
   }
+  // Finish the reverse sightlines without changing the seed of the original set.
+  function surround(view) {
+    for (let i = 0; i < 86; i++) {
+      const side = i % 2 ? 1 : -1;
+      const x = side * r(1.7, 30);
+      const z = r(18, 33);
+      fir(x, z, r(6, 19));
+    }
+    for (const side of [-1, 1])
+      for (let i = 0; i < 10; i++) fir(side * r(house ? 7.4 : 5, 18), r(8, 18), r(8, 15));
+    for (let i = 0; i < 160; i++) {
+      const z = r(10, 25),
+        x = path(z) + r(-0.86, 0.86);
+      stone(x, -0.067, z, r(0.36, 0.88), 0.096, r(0.47, 1.3), tint('#8d7158', r(0.68, 1)), 3, 0, r(0, 6));
+    }
+    for (let i = 0; i < 1100; i++) {
+      const z = r(8, 23),
+        x = r(-12, 12);
+      if (Math.abs(x - path(z)) < r(0.85, 1.6)) continue;
+      const h = r(0.12, 0.59),
+        c = pick(grass);
+      for (let j = 0; j < 3; j++)
+        tri(
+          [x - 0.043, 0, z],
+          [x + 0.043, 0, z + 0.04],
+          [x + r(-0.19, 0.19), h * r(0.48, 1), z + r(-0.18, 0.18)],
+          c,
+          5,
+        );
+    }
+    return b.done(view, 0);
+  }
   if (!house) {
     if (id === 5) {
       pipe(-2.52, 3.59, 2, 0.63, 13, 0.37, wood, 2);
       box(-0.38, 1.16, 2.65, 4.95, 0.43, 0.54, wood, 1, 0.04);
-      return b.done([[0.18, 3.33, 6.1], [0, 1.67, 1.9], 61], 0);
+      return surround([[0.18, 3.33, 6.1], [0, 1.67, 1.9], 61]);
     }
     if (id === 244) {
       for (let j = 0; j < 64; j++)
@@ -186,7 +218,7 @@ export function exterior(e, id, visible) {
         points[157] = [visible.includes(29) ? -2.34 : 0, 0.28, 4];
       }
     }
-    return b.done([[0.1, 1.86, 8.5], [0, 1.53, 0], 54], 0);
+    return surround([[0.1, 1.86, 8.5], [0, 1.53, 0], 54]);
   }
   // Weathered clapboards, cut slate gables and a stone chimney.
   const cx = 0.8;
@@ -418,5 +450,5 @@ export function exterior(e, id, visible) {
     : back
       ? [[3.6, 1.92, 8], [1, 1.63, 0.18], 53]
       : [[id === 137 ? 5.8 : -4, 2.03, 9.3], [0, 1.91, 0], 53];
-  return b.done(view, 0);
+  return surround(view);
 }

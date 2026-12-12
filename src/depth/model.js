@@ -4,20 +4,17 @@ const cube = new BoxGeometry(),
   rock = new IcosahedronGeometry(1, 0),
   smooth = new IcosahedronGeometry(1, 1);
 const pipes = new Map();
-export function camera(view, aspect, dx = 0, dy = 0, zoom = 1) {
+export function camera(view, aspect) {
   const [pos, aim, angle] = view,
     eye = V(...pos),
     target = V(...aim);
-  const delta = eye.sub(target).applyAxisAngle(V(0, 1, 0), dx);
-  delta.y += dy;
-  eye.add(target);
   const f = target.clone().sub(eye).normalize(),
     right = f
       .clone()
       .cross(V(0, 1, 0))
       .normalize(),
     up = right.clone().cross(f);
-  const size = (Math.tan((angle * Math.PI) / 360) * Math.max(1, 1.29 / aspect)) / zoom;
+  const size = Math.tan((angle * Math.PI) / 360) * Math.max(1, 1.29 / aspect);
   right.multiplyScalar(size * aspect);
   up.multiplyScalar(size);
   return {
@@ -25,6 +22,7 @@ export function camera(view, aspect, dx = 0, dy = 0, zoom = 1) {
     project(point) {
       const v = V(...point).sub(eye),
         z = v.dot(f);
+      if (z <= 0.045) return [-100, -100];
       return [50 + (50 * v.dot(right)) / right.lengthSq() / z, 50 - (50 * v.dot(up)) / up.lengthSq() / z];
     },
   };

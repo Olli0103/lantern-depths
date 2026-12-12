@@ -126,3 +126,65 @@ test('The 3D client plays the complete original route with a live save and resto
   await expect(page.locator('#command-form button[type=submit]')).toBeEnabled();
   expect(errors).toEqual([]);
 });
+test('Walking translates the player, keeps turns local and crosses a yard boundary once', async ({
+  page,
+}) => {
+  test.setTimeout(50000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/?3d');
+  const stage = page.locator('#stage');
+  await expect(stage).toHaveAttribute('data-quality', 'cached');
+  const initial = await stage.getAttribute('data-position');
+  const score = await page.locator('#scoreline').textContent();
+  await page.keyboard.down('w');
+  await expect
+    .poll(async () => Number((await stage.getAttribute('data-position')).split(',')[2]), { timeout: 15000 })
+    .toBeLessThan(11.6);
+  await page.screenshot({ path: 'test-results/walking.png' });
+  await page.keyboard.up('w');
+  await expect(stage).not.toHaveAttribute('data-position', initial);
+  await expect(page.locator('#scoreline')).toHaveText(score);
+  await page.locator('#recenter').click();
+  await expect(stage).toHaveAttribute('data-position', initial);
+  await page.keyboard.down('a');
+  await expect(page.locator('#where')).toHaveText('North of House', { timeout: 15000 });
+  await page.keyboard.up('a');
+  await expect(page.locator('#scoreline')).toContainText('Moves 1');
+  expect(errors).toEqual([]);
+});
+test('Touch joystick and swipe can operate together without WebGL', async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : get.call(this, type, ...args);
+    };
+  });
+  await page.goto('/?3d');
+  const stage = page.locator('#stage');
+  await expect(stage).toHaveAttribute('data-quality', 'cached');
+  const yaw = await stage.getAttribute('data-yaw'),
+    pos = await stage.getAttribute('data-position');
+  const box = await page.locator('#stick').boundingBox();
+  const client = await page.context().newCDPSession(page);
+  const stick = { x: box.x + box.width / 2, y: box.y + 13, id: 1 },
+    look = { x: 310, y: 255, id: 2 };
+  const touch = (type, ...touchPoints) => client.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await touch('touchStart', stick);
+  await touch('touchStart', stick, look);
+  await touch('touchMove', stick, { ...look, x: 225 });
+  await expect(stage).not.toHaveAttribute('data-yaw', yaw);
+  await expect(stage).not.toHaveAttribute('data-position', pos);
+  await expect(stage).toHaveAttribute('data-quality', '160', { timeout: 12000 });
+  await touch('touchEnd');
+  await expect(stage).toHaveAttribute('data-quality', /^(240|560|800)$/, { timeout: 12000 });
+  await page.screenshot({ path: 'test-results/touch.png' });
+  await page.locator('#recenter').tap();
+  await expect(stage).toHaveAttribute('data-position', pos);
+  await page.close();
+});

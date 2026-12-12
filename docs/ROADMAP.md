@@ -67,10 +67,13 @@ Do not start a universal Z-machine platform, PWA/service-worker caching, AI runt
 - All 110 room IDs select a 3D builder. The house, forest, water, dam, mines and
   underground rooms use procedural geometry. Some locations deliberately share
   views. The final victory illustration and the classic interface remain available.
-- Current limits include fixed room positions, a bounded orbit camera, 2D props
+- First-person movement includes keyboard and two-thumb controls, optional
+  pointer lock, collision against solid geometry, and travel through room
+  boundaries. WebGL 2 draws motion and the worker ray tracer refines still views.
+- Current limits include transitions between separate rooms, 2D props
   for smaller items and some encounters, and coarse geometry in secondary caves.
   Several interactive states still rely on text and the Nearby list. The 3D
-  world does not attempt to encode paths or reveal hidden exits.
+  view submits travel attempts without querying hidden exit tables.
 - Next visual pass should focus on individual layouts for the less distinctive
   passages, animated encounters and more detailed state changes for carried items.
 - See [the rendering notes](DEPTH.md) for build, cache and testing instructions.

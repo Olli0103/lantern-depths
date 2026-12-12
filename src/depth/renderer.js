@@ -1,3 +1,5 @@
+import { bearing, controls, navigation, perspective, spawn } from './walk.js';
+import { liveView } from './live.js';
 import { camera } from './model.js';
 import { modeled, world } from './world.js';
 import { layersFor, hasItemArt, itemArt } from '../layers.js';
@@ -25,7 +27,7 @@ function plate(e, id, vis) {
   if ([87, 32, 167, 221, 238, 128].includes(id)) return 'forest';
   return { 137: 'north', 209: 'south', 33: 'cellar' }[id];
 }
-export function renderer(select, notify) {
+export function renderer(select, notify, run, closeSelection) {
   const holder = $('stage'),
     canvas = $('traced'),
     ctx = canvas.getContext('2d', { alpha: false }),
@@ -35,14 +37,17 @@ export function renderer(select, notify) {
     workers = [],
     epoch = 0,
     job,
-    dx = 0,
-    dy = 0,
-    zoom = 1,
-    drag,
+    pose,
+    walk,
+    live,
+    closest,
+    moving = false,
+    exploring = false,
+    carrying = false,
+    timer,
     frame,
     reference,
     wasm,
-    queued = false,
     failed = false,
     cacheName;
   const poolSize = Math.min(innerWidth < 680 ? 2 : 4, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
@@ -60,7 +65,7 @@ export function renderer(select, notify) {
     w.idle = false;
     const { w: width, h, row, token, view, pass } = job;
     const end = (job.row = Math.min(h, row + Math.max(3, Math.floor((width < 300 ? 1800 : 5200) / width))));
-    w.postMessage({ w: width, h, start: row, end, token, view, pass });
+    w.postMessage({ w: width, h, start: row, end, token, view, pass, lamp: job.lamp });
   }
   function receive(w, d) {
     if (d.error) {
@@ -79,7 +84,9 @@ export function renderer(select, notify) {
         ctx.drawImage(job.buffer, 0, 0);
         holder.classList.add('painted');
         holder.dataset.quality = String(width);
-        if (job.next.length && !drag) startJob(job.next);
+        holder.classList.remove('live');
+        if (job.next.length && !moving) startJob(job.next);
+        else if (moving && frame.data !== job.view) startJob([[160, 1]]);
         else {
           job = null;
           holder.classList.remove('busy');
@@ -116,27 +123,62 @@ export function renderer(select, notify) {
     buffer.width = w;
     buffer.height = h;
     const ctx = buffer.getContext('2d', { alpha: false });
-    job = { token: ++epoch, w, h, row: 0, done: 0, buffer, ctx, view: frame.data, next, pass };
+    job = {
+      token: ++epoch,
+      w,
+      h,
+      row: 0,
+      done: 0,
+      buffer,
+      ctx,
+      view: frame.data,
+      lamp: carrying && exploring,
+      next,
+      pass,
+    };
     holder.classList.add('busy');
     ensureWorkers();
     workers.forEach(assign);
   }
   function position() {
-    frame = camera(model.view, ratio, dx, dy, zoom);
+    frame = camera(
+      exploring
+        ? perspective(pose, model.view[2] + Math.max(0, 62 - model.view[2]) * Math.min(1, pose.distance / 3))
+        : model.view,
+      ratio,
+    );
+    holder.dataset.position = [pose.x, pose.y, pose.z].map((v) => v.toFixed(3)).join(',');
+    holder.dataset.yaw = pose.yaw.toFixed(3);
+    $('heading').style.transform = 'rotate(' + bearing(reference, pose.yaw) + 'rad)';
+    holder.classList.toggle('exploring', exploring);
+    closest = null;
+    let best = Infinity;
     for (const pin of pins.children) {
       const [x, y] = frame.project(model.points[pin.dataset.selectId]);
       pin.style.left = x + '%';
       pin.style.top = y + '%';
       pin.hidden = x < 1 || x > 99 || y < 1 || y > 99;
+      const distance = Math.hypot((x - 50) * ratio, y - 50);
+      if (!pin.hidden && distance < best && distance < 27) {
+        best = distance;
+        closest = pin;
+      }
+      if (pin.firstChild) {
+        const [px, py, pz] = model.points[pin.dataset.selectId];
+        pin.firstChild.style.scale = Math.min(3, 5 / Math.hypot(px - pose.x, py - pose.y, pz - pose.z));
+      }
     }
-    $('recenter').hidden = !dx && !dy && zoom === 1;
+    $('recenter').hidden = !exploring;
+    $('aim').textContent = closest ? 'E   ·   ' + closest.dataset.label : '';
+    $('aim').hidden = !closest || !exploring;
   }
   function redraw(fast = false) {
     if (!model) return;
     position();
+    if (fast && job?.w === 160) return;
     job = null;
     const token = ++epoch;
-    if (cacheName && !dx && !dy && zoom === 1) {
+    if (cacheName && !exploring) {
       const img = new Image();
       img.onload = () => {
         if (token !== epoch) return;
@@ -145,6 +187,7 @@ export function renderer(select, notify) {
         ctx.drawImage(img, 0, 0);
         holder.classList.add('painted');
         holder.classList.remove('busy');
+        holder.classList.remove('live');
         holder.dataset.quality = 'cached';
       };
       img.onerror = () => {
@@ -156,12 +199,31 @@ export function renderer(select, notify) {
       img.src = './depth/' + cacheName + '.webp';
       return;
     }
+    if (exploring) {
+      try {
+        if (live === undefined) live = liveView($('live'));
+        const params = [...model.params];
+        if (carrying && params[1] < 12) {
+          params[1]++;
+          params.push(pose.x, pose.y - 0.32, pose.z, 3.8, 1.75, 0.53, 7);
+        }
+        if (live?.(model, frame.data, params, ratio)) {
+          holder.classList.add('painted', 'live');
+          holder.dataset.quality = 'gl';
+          if (fast) return;
+        } else holder.classList.remove('live');
+      } catch (err) {
+        console.warn('Using software rendering', err);
+        live = null;
+        holder.classList.remove('live');
+      }
+    }
     const hi = $('refine').checked;
     startJob(
       fast
-        ? [[144, 1]]
+        ? [[160, 1]]
         : [
-            [240, 1],
+            ...(holder.classList.contains('live') ? [] : [[240, 1]]),
             [560, 1],
             [innerWidth < 700 ? 800 : 1120, hi ? 2 : 1],
             ...(hi && innerWidth > 900 ? [[1440, 3]] : []),
@@ -177,9 +239,12 @@ export function renderer(select, notify) {
       key = null;
       model = null;
       job = null;
-      drag = null;
+      stop();
+      clearTimeout(timer);
+      reference = null;
+      moving = exploring = false;
       pins.replaceChildren();
-      holder.classList.remove('painted', 'busy');
+      holder.classList.remove('painted', 'busy', 'live');
       $('recenter').hidden = true;
       return;
     }
@@ -195,19 +260,20 @@ export function renderer(select, notify) {
     ];
     const next = JSON.stringify(state);
     if (next === key) return;
-    if (id !== reference) {
-      dx = dy = 0;
-      zoom = 1;
-    }
+    if (id !== reference) exploring = false;
+    stop();
+    moving = false;
     clearTimeout(timer);
-    drag = null;
     reference = id;
     key = next;
     epoch++;
     job = null;
-    holder.classList.remove('painted', 'busy');
+    holder.classList.remove('painted', 'busy', 'live');
     try {
       model = world(e, vis);
+      carrying = e.carried(146) && e.flag(146, 19);
+      if (!exploring) pose = spawn(model.view);
+      walk = navigation(model, id, vis.includes(240) && e.flag(240, 11), e.state().name);
       cacheName = plate(e, id, vis);
       for (const w of workers)
         if (w.idle !== undefined) w.postMessage({ geo: model.geo, params: model.params });
@@ -254,49 +320,51 @@ export function renderer(select, notify) {
     }
   }
   function reset() {
-    dx = dy = 0;
-    zoom = 1;
+    if (!model) return;
+    closeSelection();
+    stop();
+    clearTimeout(timer);
+    pose = spawn(model.view);
+    moving = exploring = false;
+    holder.classList.remove('live');
     redraw();
   }
   $('recenter').onclick = reset;
   $('refine').onchange = () => {
-    if (model && (!cacheName || dx || dy || zoom !== 1)) redraw();
+    if (model && (exploring || !cacheName)) redraw();
   };
-  canvas.onpointerdown = (ev) => {
-    if (!model || ev.button !== 0 || !holder.classList.contains('painted')) return;
-    drag = { x: ev.clientX, y: ev.clientY, dx, dy };
-    canvas.setPointerCapture(ev.pointerId);
-  };
-  canvas.onpointermove = (ev) => {
-    if (!drag || !model) return;
-    const x = ev.clientX - drag.x,
-      y = ev.clientY - drag.y;
-    if (!drag.changed && Math.hypot(x, y) < 5) return;
-    drag.changed = true;
-    dx = Math.max(-0.49, Math.min(0.49, drag.dx - (x / holder.clientWidth) * 1.25));
-    dy = Math.max(-0.85, Math.min(1.6, drag.dy + (y / holder.clientHeight) * 3));
-    if (!queued) {
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        if (drag && model && (!job || job.w !== 144)) redraw(true);
-      });
-    }
-  };
-  canvas.onlostpointercapture = () => {
-    const changed = drag?.changed;
-    drag = null;
-    if (changed) redraw();
-  };
-  canvas.ondblclick = reset;
-  let timer;
-  canvas.onwheel = (ev) => {
-    if (!model) return;
-    ev.preventDefault();
-    zoom = Math.max(0.88, Math.min(1.67, zoom - ev.deltaY * 0.0011));
-    if (!job || job.w !== 144) redraw(true);
-    clearTimeout(timer);
-    timer = setTimeout(() => redraw(), 160);
-  };
+  const stop = controls({
+    canvas,
+    stick: $('stick'),
+    enabled: () => !!model && !failed,
+    interact: () => {
+      if (!closest) return;
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      closest.click();
+    },
+    move(f, r, dt, turn, tilt) {
+      if (!moving) closeSelection();
+      clearTimeout(timer);
+      pose.yaw += turn;
+      pose.pitch = Math.max(-1.39, Math.min(1.39, pose.pitch + tilt));
+      const exit = (f || r) && walk(pose, f, r, dt);
+      moving = exploring = true;
+      if (exit) {
+        stop();
+        moving = false;
+        const old = key;
+        run(exit);
+        if (key === old) redraw();
+        return false;
+      }
+      redraw(true);
+      return true;
+    },
+    settle() {
+      if (!moving) return;
+      moving = false;
+      timer = setTimeout(() => redraw(), 110);
+    },
+  });
   return { update, reset };
 }

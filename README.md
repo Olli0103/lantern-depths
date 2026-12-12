@@ -20,7 +20,9 @@
 ## Try the 3D view
 
 On this branch, choose **Menu → Enter 3D view** or add `?3d` to the game URL.
-Drag to orbit, scroll to zoom, and select the gold diamonds to interact.
+Walk in first person with WASD, hold Shift to run and drag to look around.
+Press F for mouse look or E to interact. On a phone, use the left stick,
+swipe to look and tap a gold diamond. Walk through exits or use the compass.
 Open Settings to return to the illustrations without losing your turn.
 See [3D development and rendering notes](docs/DEPTH.md).
 
